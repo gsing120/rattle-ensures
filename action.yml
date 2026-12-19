@@ -1,0 +1,21 @@
+name: rattle-ensures contract coverage
+description: Fail CI when public Python functions state no requires/ensures contract.
+inputs:
+  path:
+    description: File or directory to scan
+    required: false
+    default: "."
+  fail-under:
+    description: Minimum contract coverage percent
+    required: false
+    default: "80"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: pip install "${{ github.action_path }}"
+    - shell: bash
+      run: rattle-ensures scan "${{ inputs.path }}" --fail-under "${{ inputs.fail-under }}"

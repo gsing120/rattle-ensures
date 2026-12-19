@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rattle-ensures"
+version = "0.1.0"
+description = "Requires/ensures contracts for Python, checked at runtime, plus a contract-coverage scanner for CI."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["contracts", "design-by-contract", "preconditions", "postconditions", "ci"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.scripts]
+rattle-ensures = "rattle_ensures.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/gsing120/rattle-ensures"
+
+[tool.setuptools]
+packages = ["rattle_ensures"]
