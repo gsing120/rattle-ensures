@@ -44,6 +44,68 @@ class RuntimeContractTests(unittest.TestCase):
     def test_kwargs_are_bound_in_parameter_order(self):
         self.assertEqual(transfer(amount=30, balance=100), 70)
 
+    def test_requires_receives_omitted_positional_default(self):
+        @requires(lambda value, limit: value <= limit)
+        def bounded(value, limit=10):
+            return value
+
+        self.assertEqual(bounded(5), 5)
+        self.assertEqual(bounded(value=5), 5)
+        self.assertEqual(bounded(5, 6), 5)
+        with self.assertRaises(ContractViolation) as ctx:
+            bounded(11)
+        self.assertEqual(ctx.exception.clause, "requires")
+        self.assertNotIn("clause raised", str(ctx.exception))
+
+    def test_ensures_receives_defaults_without_arguments(self):
+        @ensures(lambda result, value: result == value)
+        def identity(value=7):
+            return value
+
+        self.assertEqual(identity(), 7)
+        self.assertEqual(identity(value=8), 8)
+        self.assertEqual(identity(9), 9)
+
+    def test_contracts_receive_omitted_keyword_only_default(self):
+        @requires(lambda value, limit: value <= limit)
+        @ensures(lambda result, value, limit: result == value and result <= limit)
+        def bounded(value, *, limit=10):
+            return value
+
+        self.assertEqual(bounded(5), 5)
+        self.assertEqual(bounded(5, limit=6), 5)
+        with self.assertRaises(ContractViolation) as ctx:
+            bounded(11)
+        self.assertEqual(ctx.exception.clause, "requires")
+        self.assertNotIn("clause raised", str(ctx.exception))
+
+    def test_empty_variadic_keywords_do_not_reach_predicates(self):
+        @requires(lambda value: value > 0)
+        @ensures(lambda result, value: result == value)
+        def identity(value, **extras):
+            return value
+
+        self.assertEqual(identity(5), 5)
+
+    def test_ensures_rejects_result_using_omitted_default(self):
+        @ensures(lambda result, value: result == value)
+        def broken_default(value=7):
+            return value + 1
+
+        with self.assertRaises(ContractViolation) as ctx:
+            broken_default()
+        self.assertEqual(ctx.exception.clause, "ensures")
+        self.assertNotIn("clause raised", str(ctx.exception))
+
+    def test_positional_variadic_arguments_remain_unpacked(self):
+        @requires(lambda *values: all(value > 0 for value in values))
+        @ensures(lambda result, *values: result == sum(values))
+        def total(*values):
+            return sum(values)
+
+        self.assertEqual(total(), 0)
+        self.assertEqual(total(1, 2, 3), 6)
+
     def test_disabled_mode_skips_checks(self):
         with mock.patch.dict(os.environ, {"RATTLE_ENSURES_OFF": "1"}):
             self.assertEqual(transfer(10, 50), -40)
