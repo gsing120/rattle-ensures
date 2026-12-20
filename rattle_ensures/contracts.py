@@ -97,13 +97,13 @@ def _bind(func, args, kwargs):
     Falls back to the raw call arguments if the signature cannot be bound
     (the function itself will raise the real TypeError when called).
     """
-    if not kwargs:
-        return args
     try:
         import inspect
 
         bound = inspect.signature(func).bind_partial(*args, **kwargs)
         bound.apply_defaults()
+        if not kwargs:
+            return (*bound.args, *bound.kwargs.values())
         return tuple(bound.arguments.values())
     except (TypeError, ValueError):
         return args
