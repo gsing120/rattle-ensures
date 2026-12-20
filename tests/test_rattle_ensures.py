@@ -74,6 +74,18 @@ class RuntimeContractTests(unittest.TestCase):
 
         self.assertEqual(bounded(5), 5)
         self.assertEqual(bounded(5, limit=6), 5)
+        with self.assertRaises(ContractViolation) as ctx:
+            bounded(11)
+        self.assertEqual(ctx.exception.clause, "requires")
+        self.assertNotIn("clause raised", str(ctx.exception))
+
+    def test_empty_variadic_keywords_do_not_reach_predicates(self):
+        @requires(lambda value: value > 0)
+        @ensures(lambda result, value: result == value)
+        def identity(value, **extras):
+            return value
+
+        self.assertEqual(identity(5), 5)
 
     def test_ensures_rejects_result_using_omitted_default(self):
         @ensures(lambda result, value: result == value)
