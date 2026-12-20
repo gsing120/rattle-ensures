@@ -54,7 +54,8 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"rattle-ensures: {report['covered']}/{report['total']} public functions "
             f"have contracts ({report['coverage']:.1f}% coverage, "
-            f"{report['files_scanned']} file(s) scanned)"
+            f"{report['files_scanned']} file(s) scanned, "
+            f"{len(report['partial'])} partial docstring contract(s))"
         )
 
     if args.fail_under is not None and report["coverage"] < args.fail_under:

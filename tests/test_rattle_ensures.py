@@ -97,6 +97,26 @@ class ScannerTests(unittest.TestCase):
         names = {f["name"] for f in report["uncovered"]}
         self.assertEqual(names, {"partial", "bare", "Service.method"})
 
+    def test_report_lists_only_partial_docstring_contracts(self):
+        with open(os.path.join(self.tmp.name, "contract_edges.py"), "w") as fh:
+            fh.write('''\
+async def post_only(x):
+    """Ensures: result == x"""
+    return x
+
+@requires(lambda x: x > 0)
+def decorated_partial(x):
+    """Requires: x is positive"""
+    return x
+''')
+        report = scan_path(self.tmp.name)
+        self.assertIn("partial", report)
+        self.assertEqual([f["name"] for f in report["partial"]], ["post_only", "partial"])
+        self.assertEqual(
+            report["partial"],
+            [f for f in report["uncovered"] if f["contract"] == "partial-docstring"],
+        )
+
     def test_gate_exit_codes(self):
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
@@ -104,12 +124,31 @@ class ScannerTests(unittest.TestCase):
             self.assertEqual(main(["scan", self.tmp.name, "--fail-under", "80"]), 1)
             self.assertEqual(main(["scan", "/nonexistent-path-xyz"]), 2)
 
+    def test_text_summary_counts_partial_docstring_contracts(self):
+        with open(os.path.join(self.tmp.name, "post_only.py"), "w") as fh:
+            fh.write('''\
+async def post_only(x):
+    """Ensures: result == x"""
+    return x
+''')
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main(["scan", self.tmp.name]), 0)
+        summary = out.getvalue().splitlines()[-1]
+        self.assertEqual(
+            summary,
+            "rattle-ensures: 2/6 public functions have contracts "
+            "(33.3% coverage, 2 file(s) scanned, 2 partial docstring contract(s))",
+        )
+
     def test_json_output(self):
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(main(["scan", self.tmp.name, "--json"]), 0)
         report = json.loads(out.getvalue())
         self.assertEqual(report["coverage"], 40.0)
+        self.assertEqual([f["name"] for f in report["partial"]], ["partial"])
+        self.assertIn(report["partial"][0], report["uncovered"])
 
 
 if __name__ == "__main__":
