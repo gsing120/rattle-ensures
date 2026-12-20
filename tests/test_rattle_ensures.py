@@ -125,12 +125,21 @@ def decorated_partial(x):
             self.assertEqual(main(["scan", "/nonexistent-path-xyz"]), 2)
 
     def test_text_summary_counts_partial_docstring_contracts(self):
+        with open(os.path.join(self.tmp.name, "post_only.py"), "w") as fh:
+            fh.write('''\
+async def post_only(x):
+    """Ensures: result == x"""
+    return x
+''')
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(main(["scan", self.tmp.name]), 0)
         summary = out.getvalue().splitlines()[-1]
-        self.assertIn("1 partial docstring", summary)
-        self.assertIn("2/5 public functions have contracts", summary)
+        self.assertEqual(
+            summary,
+            "rattle-ensures: 2/6 public functions have contracts "
+            "(33.3% coverage, 2 file(s) scanned, 2 partial docstring contract(s))",
+        )
 
     def test_json_output(self):
         out = io.StringIO()
