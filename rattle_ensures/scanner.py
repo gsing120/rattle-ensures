@@ -101,13 +101,15 @@ def scan_path(path: str) -> dict:
 
     total = len(functions)
     covered = sum(1 for f in functions if f["covered"])
+    uncovered = [f for f in functions if not f["covered"]]
     return {
         "path": path,
         "files_scanned": len(files),
         "functions": functions,
         "total": total,
         "covered": covered,
-        "uncovered": [f for f in functions if not f["covered"]],
+        "uncovered": uncovered,
+        "partial": [f for f in uncovered if f["contract"] == "partial-docstring"],
         "coverage": round(100.0 * covered / total, 1) if total else 100.0,
         "errors": errors,
     }
